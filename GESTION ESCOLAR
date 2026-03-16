@@ -1,0 +1,169 @@
+/* =====================================================
+   1. CREAR BASE DE DATOS
+   ===================================================== */
+CREATE DATABASE IF NOT EXISTS gestion_escolar
+CHARACTER SET utf8mb4
+COLLATE utf8mb4_unicode_ci;
+
+USE gestion_escolar;
+
+/* =====================================================
+   2. TABLA ESTUDIANTE
+   ===================================================== */
+CREATE TABLE estudiante (
+  id_estudiante INT AUTO_INCREMENT PRIMARY KEY,
+  nombre VARCHAR(60) NOT NULL,
+  apellido_paterno VARCHAR(60) NOT NULL,
+  apellido_materno VARCHAR(60),
+  fecha_nacimiento DATE,
+  correo VARCHAR(120) UNIQUE,
+  telefono VARCHAR(20),
+  direccion VARCHAR(200),
+  estatus ENUM('Activo','Inactivo') DEFAULT 'Activo'
+);
+
+/* =====================================================
+   3. TABLA PROFESOR
+   ===================================================== */
+CREATE TABLE profesor (
+  id_profesor INT AUTO_INCREMENT PRIMARY KEY,
+  nombre VARCHAR(60) NOT NULL,
+  apellido_paterno VARCHAR(60) NOT NULL,
+  apellido_materno VARCHAR(60),
+  correo VARCHAR(120) UNIQUE,
+  telefono VARCHAR(20),
+  especialidad VARCHAR(80),
+  estatus ENUM('Activo','Inactivo') DEFAULT 'Activo'
+);
+
+/* =====================================================
+   4. TABLA MATERIA
+   ===================================================== */
+CREATE TABLE materia (
+  id_materia INT AUTO_INCREMENT PRIMARY KEY,
+  clave_materia VARCHAR(20) UNIQUE NOT NULL,
+  nombre_materia VARCHAR(80) NOT NULL,
+  creditos INT,
+  horas_semana INT,
+  descripcion VARCHAR(200)
+);
+
+/* =====================================================
+   5. TABLA MATRÍCULA
+   ===================================================== */
+CREATE TABLE matricula (
+  id_matricula INT AUTO_INCREMENT PRIMARY KEY,
+  id_estudiante INT NOT NULL,
+  id_materia INT NOT NULL,
+  id_profesor INT NOT NULL,
+  periodo VARCHAR(20) NOT NULL,
+  grupo VARCHAR(10) NOT NULL,
+  fecha_inscripcion DATE,
+  estado ENUM('Inscrito','Baja','Concluido') DEFAULT 'Inscrito',
+
+  CONSTRAINT fk_matricula_estudiante
+    FOREIGN KEY (id_estudiante) REFERENCES estudiante(id_estudiante),
+
+  CONSTRAINT fk_matricula_materia
+    FOREIGN KEY (id_materia) REFERENCES materia(id_materia),
+
+  CONSTRAINT fk_matricula_profesor
+    FOREIGN KEY (id_profesor) REFERENCES profesor(id_profesor),
+
+  CONSTRAINT uq_matricula UNIQUE (id_estudiante, id_materia, periodo, grupo)
+);
+
+/* =====================================================
+   6. TABLA EVALUACIÓN
+   ===================================================== */
+CREATE TABLE evaluacion (
+  id_evaluacion INT AUTO_INCREMENT PRIMARY KEY,
+  id_matricula INT NOT NULL,
+  tipo ENUM('Tarea','Parcial','Proyecto','Final') NOT NULL,
+  titulo VARCHAR(80),
+  fecha DATE,
+  ponderacion DECIMAL(5,2),
+  calificacion DECIMAL(5,2),
+  observaciones VARCHAR(200),
+
+  CONSTRAINT fk_evaluacion_matricula
+    FOREIGN KEY (id_matricula) REFERENCES matricula(id_matricula)
+);
+
+/* =====================================================
+   7. INSERTAR DATOS (EJECUTAR SISTEMA)
+   ===================================================== */
+
+/* PROFESORES */
+INSERT INTO profesor (nombre, apellido_paterno, apellido_materno, correo, telefono, especialidad)
+VALUES
+('Gustavo','Valdés','Gonzales','gustavo@ucnl.mx','8180000001','Bases de Datos'),
+('María','López','Ramírez','maria@ucnl.mx','8180000002','Programación');
+
+/* ESTUDIANTES */
+INSERT INTO estudiante (nombre, apellido_paterno, apellido_materno, fecha_nacimiento, correo, telefono, direccion)
+VALUES
+('Erick Daniel','Cristóbal','Hernández','2006-01-10','erick@ucnl.mx','8181111111','Pesquería, NL'),
+('Ana','Martínez','Soto','2007-03-22','ana@ucnl.mx','8182222222','Monterrey, NL');
+
+/* MATERIAS */
+INSERT INTO materia (clave_materia, nombre_materia, creditos, horas_semana, descripcion)
+VALUES
+('BDR-301','Base de Datos Relacionales',8,4,'Modelo ER y SQL'),
+('PROG-101','Programación I',7,4,'Fundamentos de programación');
+
+/* MATRÍCULAS */
+INSERT INTO matricula (id_estudiante, id_materia, id_profesor, periodo, grupo, fecha_inscripcion)
+VALUES
+(1,1,1,'2026-1','A','2026-02-01'),
+(2,1,1,'2026-1','A','2026-02-01'),
+(1,2,2,'2026-1','B','2026-02-02');
+
+/* EVALUACIONES */
+INSERT INTO evaluacion (id_matricula, tipo, titulo, fecha, ponderacion, calificacion)
+VALUES
+(1,'Parcial','Parcial 1','2026-03-01',30,92.50),
+(2,'Parcial','Parcial 1','2026-03-01',30,88.00),
+(3,'Final','Examen Final','2026-03-10',50,95.00);
+
+/* =====================================================
+   8. CONSULTAS
+   ===================================================== */
+
+/* CONSULTA 1 */
+SELECT
+  CONCAT(e.nombre,' ',e.apellido_paterno) AS estudiante,
+  mat.nombre_materia,
+  m.periodo,
+  m.grupo
+FROM matricula m
+JOIN estudiante e ON e.id_estudiante = m.id_estudiante
+JOIN materia mat ON mat.id_materia = m.id_materia;
+
+/* CONSULTA 2 */
+SELECT
+  mat.nombre_materia,
+  ROUND(AVG(ev.calificacion),2) AS promedio
+FROM evaluacion ev
+JOIN matricula m ON m.id_matricula = ev.id_matricula
+JOIN materia mat ON mat.id_materia = m.id_materia
+GROUP BY mat.nombre_materia;
+
+/* =====================================================
+   9. UPDATE
+   ===================================================== */
+UPDATE matricula
+SET estado = 'Concluido'
+WHERE id_matricula = 1;
+
+/* =====================================================
+   10. EXPLAIN (DESEMPEÑO)
+   ===================================================== */
+EXPLAIN
+SELECT
+  CONCAT(e.nombre,' ',e.apellido_paterno) AS estudiante,
+  mat.nombre_materia
+FROM matricula m
+JOIN estudiante e ON e.id_estudiante = m.id_estudiante
+JOIN materia mat ON mat.id_materia = m.id_materia;
+``
